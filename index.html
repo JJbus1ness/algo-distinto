@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Otra de mis boberas para vos</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;1,500&family=Kalam&display=swap" rel="stylesheet">
+<style>
+:root{--noche:#1b1e4b;--oro:#f2c46d;--papel:#fbf7ee;--rosa:#e8798a}
+*{box-sizing:border-box;margin:0}
+body{background:var(--noche);color:var(--papel);font-family:Fraunces,Georgia,serif;text-align:center;overflow-x:hidden}
+section{display:none;min-height:100vh;min-height:100dvh;padding:32px 20px;flex-direction:column;align-items:center;justify-content:center;gap:24px}
+section.activa{display:flex;animation:entra 1s}
+@keyframes entra{from{opacity:0}}
+h1,h2{font-weight:500;font-style:italic;font-size:clamp(1.8rem,6vw,3.2rem)}
+button{font:inherit;cursor:pointer;border:1px solid var(--oro);background:none;color:var(--papel);border-radius:40px;padding:12px 28px}
+button:hover,button:focus-visible{background:var(--oro);color:var(--noche)}
+#puntos{letter-spacing:10px;font-size:1.6rem;color:var(--oro);min-height:2rem}
+#teclado{display:grid;grid-template-columns:repeat(3,68px);gap:12px}
+#teclado button{height:68px;padding:0;border-radius:50%}
+#teclado button:last-child{grid-column:2}
+#fotos{display:flex;flex-wrap:wrap;justify-content:center;gap:18px;max-width:800px}
+figure{background:var(--papel);color:var(--noche);padding:8px 8px 4px;width:150px;rotate:-4deg;font-family:Kalam,cursive}
+figure:nth-child(even){rotate:5deg}
+figure img{width:100%;aspect-ratio:1;object-fit:cover;background:var(--rosa);display:block}
+#carta{background:var(--papel);color:var(--noche);font:1.25rem/1.8 Kalam,cursive;white-space:pre-wrap;text-align:left;max-width:560px;width:100%;padding:32px;min-height:300px}
+figure{position:relative;cursor:pointer;transition:translate .9s ease,scale .9s ease,rotate .9s ease,box-shadow .9s}
+figure.zoom{rotate:0deg!important;z-index:5;box-shadow:0 0 0 100vmax #000a}
+#recuerdos button{visibility:hidden}
+#recuerdos.listo button{visibility:visible}
+.farol{position:fixed;bottom:-80px;width:36px;height:48px;border-radius:45% 45% 30% 30%;background:var(--oro);box-shadow:0 0 30px var(--oro);animation:sube 3s ease-in forwards;pointer-events:none;z-index:2}
+@keyframes sube{to{transform:translateY(-130vh)}}
+.luz{position:fixed;width:4px;height:4px;border-radius:50%;background:var(--oro);animation:titila 3s infinite alternate;pointer-events:none}
+@keyframes titila{to{opacity:.1}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+</style>
+</head>
+<body>
+<section class="activa" id="candado">
+  <h1>Feliz año, fue lindo que me acompañaras de punta a punta</h1>
+  <p id="pista"></p>
+  <div id="puntos" aria-live="polite"></div>
+  <div id="teclado"></div>
+</section>
+<section id="recuerdos"><h2 id="frase"></h2><div id="fotos"></div><button data-ir="nota">Leer mi carta</button></section>
+<section id="nota"><div id="carta"></div><button data-ir="final">Una última cosa</button></section>
+<section id="final"><h1 id="despedida"></h1><button data-ir="recuerdos">Volver a ver</button></section>
+<audio id="cancion" src="cancion.mp3" preload="auto"></audio>
+
+<script>
+// ====== PERSONALIZA SOLO ESTA PARTE ======
+const CONFIG = {
+  clave: "0203",
+  pista: "La clave es la fecha que nos conocimos (día y mes, creo que sabes donde encontrarlo)",
+  frase: "Cada momento contigo cuenta",
+  fotos: [ // [archivo, texto]
+    ["foto1.jpg", "si me acuerdo el día en que nos conocimos es porque no sos facil de olvidar"],
+    ["foto2.jpg", "porque cada cosita que decis me llega al alma y me hace querer seguir 1 día más"],
+    ["foto3.jpg", "si viste tbbt, así nos veo a nosotros (sos como la hermana menor que nunca tuve y de quién disfruto estar pendiente)"],
+    ["foto4.jpg", "y en una película seríamos estos 2 (tod y toby, mejores amigos)"]
+  ],
+  carta: "Vos sabes que yo sobrepienso todo y este año en particular creo que fue a peor.\n\nEste año para mi fue de los peores que haya vivido y creo que no fui justo contigo.\n\nPersonas que quería con la misma intensidad que te quiero a vos se fueron de un día para el otro y me partió al medio, luego perder a mi abuelo me hizo aprender a la fuerza que no siempre hay tiempo para hacer lo que se posterga (le prometí aprender a jugar a las cartas y falleció antes de hacerlo).\n\n Me sentí y sigo sintiendo solo al punto de que cada día es un poquito más dificil levantarme de la cama y esto lo sabes solo vos.\n\nTodas las veces que pedí un abrazo fueron porque es más facil decir eso a decir que cada día me quiero menos y necesito ayuda a los gritos\n\nCapaz es medio paja que no nos encontraramos en mi mejor momento pero supongo que la vida es esto.\n\nPerdón por reclamarte falta de compañía cuando el problema no era contigo.",
+  despedida: "Ojalá las cosas salgan lo mejor posible este año, y aunque yo esté todo roto siempre voy a hacer eso de lado para dedicarte de mi tiempo porque para mi lo vales"
+};
+// =========================================
+
+const $ = s => document.querySelector(s);
+$("#pista").textContent = CONFIG.pista;
+$("#frase").textContent = CONFIG.frase;
+
+CONFIG.fotos.forEach(([src, texto]) => {
+  const f = document.createElement("figure");
+  const img = new Image(); img.src = src; img.alt = texto;
+  const c = document.createElement("figcaption"); c.textContent = texto;
+  f.append(img, c); $("#fotos").append(f);
+});
+
+let reloj;
+function escribir(el, texto) {
+  clearInterval(reloj);
+  let n = 0; el.textContent = "";
+  reloj = setInterval(() => {
+    el.textContent = texto.slice(0, ++n);
+    if (n >= texto.length) clearInterval(reloj);
+  }, 45);
+}
+
+function ir(id) {
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("activa", s.id === id));
+  scrollTo(0, 0);
+  if (id === "recuerdos") reiniciarZoom();
+  if (id === "nota") escribir($("#carta"), CONFIG.carta);
+  if (id === "final") escribir($("#despedida"), CONFIG.despedida);
+}
+document.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => ir(b.dataset.ir));
+
+function faroles() {
+  for (let i = 0; i < 40; i++) {
+    const d = document.createElement("div");
+    d.className = "farol";
+    d.style.left = Math.random() * 95 + "vw";
+    d.style.animationDelay = Math.random() * 1.5 + "s";
+    document.body.append(d);
+    setTimeout(() => d.remove(), 5000);
+  }
+}
+
+// Primer clic: zoom a la 2da foto. Segundo clic: vuelven las 4.
+let paso = 0;
+function reiniciarZoom() {
+  paso = 0;
+  $("#recuerdos").classList.remove("listo");
+}
+$("#recuerdos").addEventListener("click", () => {
+  const foto = document.querySelectorAll("#fotos figure")[1];
+  if (paso === 0) {
+    const r = foto.getBoundingClientRect();
+    foto.style.translate = `${innerWidth/2 - (r.left + r.width/2)}px ${innerHeight/2 - (r.top + r.height/2)}px`;
+    foto.style.scale = Math.min(innerWidth * .85 / r.width, innerHeight * .8 / r.height);
+    foto.classList.add("zoom");
+    paso = 1;
+  } else if (paso === 1) {
+    foto.style.translate = foto.style.scale = "";
+    foto.classList.remove("zoom");
+    $("#recuerdos").classList.add("listo");
+    paso = 2;
+  }
+});
+
+// La canción arranca con el primer clic y suena una sola vez, hasta el final
+document.addEventListener("click", () => {
+  $("#cancion").play().catch(() => {});
+}, { once: true });
+
+let escrito = "";
+[1,2,3,4,5,6,7,8,9,0].forEach(n => {
+  const b = document.createElement("button");
+  b.textContent = n;
+  b.onclick = () => {
+    if (escrito.length >= CONFIG.clave.length) return;
+    escrito += n;
+    $("#puntos").textContent = "●".repeat(escrito.length);
+    if (escrito.length < CONFIG.clave.length) return;
+    if (escrito === CONFIG.clave) { faroles(); setTimeout(() => ir("recuerdos"), 1800); }
+    else setTimeout(() => { escrito = ""; $("#puntos").textContent = ""; $("#pista").textContent = "Casi. Prueba otra vez."; }, 500);
+  };
+  $("#teclado").append(b);
+});
+
+for (let i = 0; i < 60; i++) {
+  const l = document.createElement("div");
+  l.className = "luz";
+  l.style.cssText = `left:${Math.random()*100}vw;top:${Math.random()*100}vh;animation-delay:${Math.random()*3}s`;
+  document.body.append(l);
+}
+</script>
+</body>
+</html>
